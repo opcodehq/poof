@@ -47,7 +47,7 @@ fn index(
 
 // The XImage owns stride_bytes * height readable bytes. The capture worker
 // allocates 256 palette entries and width * height index bytes per session.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn poof_palette(
     pixels: *const u32,
     stride_bytes: usize,
@@ -58,17 +58,17 @@ pub unsafe extern "C" fn poof_palette(
 ) -> usize {
     let stride = stride_bytes / 4;
     index(
-        slice::from_raw_parts(pixels, stride * height),
+        unsafe { slice::from_raw_parts(pixels, stride * height) },
         stride,
         width,
         palette,
-        slice::from_raw_parts_mut(indices, width * height),
+        unsafe { slice::from_raw_parts_mut(indices, width * height) },
     )
 }
 
 /// Pack repeated palette-index rows into a little-endian row map followed by
 /// distinct rows. A fixed output budget bounds the dictionary for noisy images.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn poof_fold_rows(
     indices: *const u8,
     width: usize,
@@ -80,8 +80,8 @@ pub unsafe extern "C" fn poof_fold_rows(
     if capacity < height * 2 || width == 0 || height > u16::MAX as usize {
         return 0;
     }
-    let rows = slice::from_raw_parts(indices, width * height);
-    let output = slice::from_raw_parts_mut(output, capacity);
+    let rows = unsafe { slice::from_raw_parts(indices, width * height) };
+    let output = unsafe { slice::from_raw_parts_mut(output, capacity) };
     let (refs, pixels) = output.split_at_mut(height * 2);
     let mut seen: HashMap<&[u8], u16> = HashMap::new();
     let mut used = 0;
