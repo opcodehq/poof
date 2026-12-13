@@ -51,7 +51,7 @@ fn apply(frame: &mut [u8], width: usize, height: usize, mut packet: &[u8]) -> Op
 
 /// The caller supplies a writable width × height RGBA buffer and a disjoint
 /// decompressed patch. Discard the framebuffer on error.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn poof_apply_patch(
     frame: *mut u8,
     width: usize,
@@ -67,10 +67,10 @@ pub unsafe extern "C" fn poof_apply_patch(
         return false;
     }
     apply(
-        slice::from_raw_parts_mut(frame, width * height * 4),
+        unsafe { slice::from_raw_parts_mut(frame, width * height * 4) },
         width,
         height,
-        slice::from_raw_parts(packet, size),
+        unsafe { slice::from_raw_parts(packet, size) },
     )
     .is_some()
 }
